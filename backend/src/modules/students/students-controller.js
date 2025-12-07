@@ -1,35 +1,87 @@
 const asyncHandler = require("express-async-handler");
 const { getAllStudents, addNewStudent, getStudentDetail, setStudentStatus, updateStudent } = require("./students-service");
+const { isClassExists, isSectionExists } = require("./students-repository");
 
 const handleGetAllStudents = asyncHandler(async (req, res) => {
-    //write your code
-
+  console.log("🚀 ~ req:", req.body);
+  //write your code
+    const { name, className, section, roll } = req.query;
+    const students = await getAllStudents({ name, className, section, roll });
+    res.json({ students });
 });
 
 const handleAddStudent = asyncHandler(async (req, res) => {
-    //write your code
+  console.log("🚀 ~ req:", req.body);
 
+  const payload = req.body;
+  const { class: className, section } = payload;
+
+  if (className) {
+    const ok = await isClassExists(className);
+    if (!ok) {
+      return res.status(400).json({ error: `Class '${className}' does not exist` });
+    }
+  }
+
+  if (section) {
+    const ok = await isSectionExists(section);
+    if (!ok) {
+      return res.status(400).json({ error: `Section '${section}' does not exist` });
+    }
+  }
+  const message = await addNewStudent(payload);
+  res.json(message);
 });
 
 const handleUpdateStudent = asyncHandler(async (req, res) => {
-    //write your code
+  const { id } = req.params;
 
+  if (req.method && req.method.toUpperCase() === "DELETE") {
+    const payload = req.body || {};
+    const { id: reviewerId } = req.user || {};
+    const status = typeof payload.status !== "undefined" ? payload.status : false;
+    const message = await setStudentStatus({ userId: id, reviewerId, status });
+    return res.json(message);
+  }
+
+  const payload = req.body;
+  const { class: className, section } = payload;
+
+  if (className) {
+    const ok = await isClassExists(className);
+    if (!ok) {
+      return res.status(400).json({ error: `Class '${className}' does not exist` });
+    }
+  }
+
+  if (section) {
+    const ok = await isSectionExists(section);
+    if (!ok) {
+      return res.status(400).json({ error: `Section '${section}' does not exist` });
+    }
+  }
+  const message = await updateStudent({ ...payload, id });
+  res.json(message);
 });
 
 const handleGetStudentDetail = asyncHandler(async (req, res) => {
-    //write your code
-
+  const { id } = req.params;
+  const student = await getStudentDetail(id);
+  res.json(student);
 });
 
 const handleStudentStatus = asyncHandler(async (req, res) => {
-    //write your code
-
+  const payload = req.body;
+  const { id: userId } = req.params;
+  const { id: reviewerId } = req.user || {};
+  const message = await setStudentStatus({ ...payload, userId, reviewerId });
+  res.json(message);
 });
 
 module.exports = {
-    handleGetAllStudents,
-    handleGetStudentDetail,
-    handleAddStudent,
-    handleStudentStatus,
-    handleUpdateStudent,
+  handleGetAllStudents,
+  handleGetStudentDetail,
+  handleAddStudent,
+  handleStudentStatus,
+  handleUpdateStudent,
 };

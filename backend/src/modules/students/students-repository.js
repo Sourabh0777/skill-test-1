@@ -50,6 +50,22 @@ const addOrUpdateStudent = async (payload) => {
     return rows[0];
 }
 
+const isClassExists = async (className) => {
+    if (!className) return false;
+    const query = `SELECT 1 FROM classes WHERE name = $1 LIMIT 1`;
+    const queryParams = [className];
+    const { rows } = await processDBRequest({ query, queryParams });
+    return rows && rows.length > 0;
+}
+
+const isSectionExists = async (sectionName) => {
+    if (!sectionName) return false;
+    const query = `SELECT 1 FROM sections WHERE name = $1 LIMIT 1`;
+    const queryParams = [sectionName];
+    const { rows } = await processDBRequest({ query, queryParams });
+    return rows && rows.length > 0;
+}
+
 const findStudentDetail = async (id) => {
     const query = `
         SELECT
@@ -117,5 +133,7 @@ module.exports = {
     addOrUpdateStudent,
     findStudentDetail,
     findStudentToSetStatus,
-    findStudentToUpdate
+    findStudentToUpdate,
+    isClassExists,
+    isSectionExists
 };
